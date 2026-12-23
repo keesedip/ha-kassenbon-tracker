@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kassenbon Tracker — Home Assistant</title>
+  <link rel="stylesheet" href="static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">🧾</div>
+        <div>
+          <h1>Kassenbon Tracker</h1>
+          <p class="subtitle" id="headerSubtitle">Automatische Ausgabenanalyse &amp; Produktverlauf</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <label class="btn btn-primary" for="quickUploadInput">
+          <span>＋ PDF hochladen</span>
+        </label>
+        <input id="quickUploadInput" type="file" accept=".pdf,application/pdf" multiple hidden />
+        <button id="btnSyncNow" class="btn btn-secondary" type="button">↻ Synchronisieren</button>
+        <a id="btnExportCsv" class="btn btn-ghost" href="api/export/csv" download>⬇ CSV</a>
+        <button id="btnThemeToggle" class="btn btn-ghost" type="button" title="Hell/Dunkel umschalten">☀</button>
+      </div>
+    </header>
+
+    <!-- Tabs & Filters -->
+    <div class="control-strip">
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="overview" role="tab">Übersicht &amp; Verlauf</button>
+        <button class="tab" data-tab="receipts" role="tab">Einkäufe</button>
+        <button class="tab" data-tab="products" role="tab">Artikel &amp; Gruppen</button>
+        <button class="tab" data-tab="rules" role="tab">Regeln &amp; Kategorien</button>
+        <button class="tab" data-tab="sync" role="tab">Sync &amp; HA-Sensoren</button>
+      </nav>
+
+      <div class="filter-bar">
+        <select id="filterPreset" aria-label="Zeitraum">
+          <option value="all">Gesamter Zeitraum</option>
+          <option value="30d">Letzte 30 Tage</option>
+          <option value="90d">Letzte 90 Tage</option>
+          <option value="ytd">Dieses Jahr</option>
+          <option value="12m">Letzte 12 Monate</option>
+          <option value="custom">Benutzerdefiniert…</option>
+        </select>
+        <input id="filterStartDate" type="date" class="hidden" aria-label="Startdatum" />
+        <input id="filterEndDate" type="date" class="hidden" aria-label="Enddatum" />
+        <select id="filterMerchant" aria-label="Händler">
+          <option value="">Alle Händler</option>
+        </select>
+        <select id="filterCategory" aria-label="Kategorie">
+          <option value="">Alle Kategorien</option>
+        </select>
+        <button id="btnResetFilters" class="btn btn-ghost btn-sm hidden" type="button">✕ Filter zurücksetzen</button>
+      </div>
+    </div>
+
+    <!-- Empty state banner -->
+    <section id="emptyBanner" class="empty-banner hidden">
+      <div class="empty-banner-content">
+        <h2>Noch keine Kassenbons eingelesen</h2>
+        <p>
+          Lade deine ersten PDF-Kassenbons per Drag &amp; Drop hoch, starte den automatischen IMAP-E-Mail-Abruf
+          oder teste die Oberfläche sofort mit realistischen deutschen Beispiel-Bons.
+        </p>
+        <div class="empty-actions">
+          <label class="btn btn-primary" for="quickUploadInput">PDF-Kassenbons hochladen</label>
+          <button id="btnLoadDemo" class="btn btn-secondary" type="button">Beispiel-Bons laden</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: Overview & Timeline -->
+    <main id="tab-overview" class="tab-panel active">
+      <section class="kpi-grid" id="kpiGrid"></section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Kostenverlauf</h2>
+            <p class="muted" id="timelineSubtitle">Ausgaben pro Zeitraum inkl. Durchschnittslinie</p>
+          </div>
+          <div class="segmented-controls">
+            <div class="segmented" id="granularityControl">
+              <button type="button" data-granularity="weekly">Wöchentlich</button>
+              <button type="button" class="active" data-granularity="monthly">Monatlich</button>
+              <button type="button" data-granularity="yearly">Jährlich</button>
+            </div>
+            <div class="segmented" id="chartModeControl">
+              <button type="button" class="active" data-mode="total">Gesamt</button>
+              <button type="button" data-mode="stacked">Kategorien</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-wrap" id="timelineChartWrap">
+          <div id="timelineChart" class="chart-container"></div>
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Kosten je Kategorie</h2>
+              <p class="muted">Klicke auf eine Kategorie, um alle Ansichten zu filtern</p>
+            </div>
+          </div>
+          <div class="category-layout">
+            <div id="categoryDonut" class="donut-wrap"></div>
+            <div id="categoryList" class="breakdown-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Kosten je Händler</h2>
+              <p class="muted">Gesamtausgaben &amp; Durchschnitt pro Einkauf</p>
+            </div>
+          </div>
+          <div id="merchantList" class="breakdown-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 2: Receipts -->
+    <section id="tab-receipts" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Alle Einkäufe (Kassenbons)</h2>
+            <p class="muted">Klicke auf einen Einkauf, um einzelne Artikel zu prüfen oder zu korrigieren</p>
+          </div>
+          <input id="receiptSearch" class="search-input" type="search" placeholder="Suche nach Händler, Artikel, Kategorie…" />
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Händler</th>
+                <th>Artikel</th>
+                <th>Quelle</th>
+                <th>Sicherheit</th>
+                <th class="num">Summe</th>
+                <th class="num">Aktion</th>
+              </tr>
+            </thead>
+            <tbody id="receiptsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Products & Groups -->
+    <section id="tab-products" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Artikel &amp; Produktgruppen</h2>
+            <p class="muted">Gruppierte Kosten, Durchschnittspreis und Preisentwicklung im Zeitverlauf</p>
+          </div>
+          <div class="inline-controls">
+            <input id="productSearch" class="search-input" type="search" placeholder="Produkt suchen…" />
+            <select id="productSort">
+              <option value="total">Sortierung: Gesamtkosten</option>
+              <option value="count">Sortierung: Kaufhäufigkeit</option>
+              <option value="avg">Sortierung: Ø-Preis</option>
+              <option value="trend">Sortierung: Preistrend</option>
+            </select>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Produktgruppe</th>
+                <th>Kategorie</th>
+                <th class="num">Käufe</th>
+                <th class="num">Ø-Preis</th>
+                <th class="num">Spanne</th>
+                <th class="num">Trend</th>
+                <th class="num">Gesamtkosten</th>
+              </tr>
+            </thead>
+            <tbody id="productsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Rules & Categories -->
+    <section id="tab-rules" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Neue Kategorisierungsregel</h2>
+              <p class="muted">Lerne eigene Zuordnungen für Supermarkt-Abkürzungen</p>
+            </div>
+          </div>
+          <form id="ruleForm" class="stack-form">
+            <div class="form-row">
+              <label>
+                Suchmuster (z. B. <code>OATLY</code> oder <code>K-CL HAFER</code>)
+                <input id="rulePattern" type="text" required placeholder="Suchbegriff im Artikelnamen" />
+              </label>
+              <label>
+                Abgleich
+                <select id="ruleMatchType">
+                  <option value="contains">Enthält (empfohlen)</option>
+                  <option value="exact">Exakter Name</option>
+                  <option value="regex">Regulärer Ausdruck</option>
+                </select>
+              </label>
+            </div>
+            <div class="form-row">
+              <label>
+                Kategorie
+                <select id="ruleCategory" required></select>
+              </label>
+              <label>
+                Produktgruppe (optional)
+                <input id="ruleGroup" type="text" placeholder="z. B. Pflanzendrink" />
+              </label>
+            </div>
+            <div class="form-row align-center">
+              <label class="checkbox-label">
+                <input id="ruleApplyExisting" type="checkbox" checked />
+                Sofort auf bestehende Artikel anwenden
+              </label>
+              <button class="btn btn-primary" type="submit">Regel speichern</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Eigene Regeln</h2>
+              <p class="muted">Haben Vorrang vor dem eingebauten Wörterbuch</p>
+            </div>
+            <button id="btnReapplyRules" class="btn btn-secondary btn-sm" type="button">↻ Alle neu kategorisieren</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Muster</th>
+                  <th>Kategorie</th>
+                  <th>Produktgruppe</th>
+                  <th class="num">Aktion</th>
+                </tr>
+              </thead>
+              <tbody id="rulesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Verfügbare Kategorien</h2>
+            <p class="muted">Standard-Kategorien für automatische Einordnung</p>
+          </div>
+        </div>
+        <div id="categoryBadges" class="badge-cloud"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Sync & HA Sensors -->
+    <section id="tab-sync" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>PDF-Kassenbons hochladen</h2>
+              <p class="muted">Ziehe einzelne oder mehrere PDF-Bons hierher</p>
+            </div>
+            <button id="btnLoadDemoSync" class="btn btn-ghost btn-sm" type="button">Demo-Daten laden</button>
+          </div>
+          <div id="dropZone" class="drop-zone">
+            <div class="drop-zone-icon">📄</div>
+            <p><strong>PDFs hier ablegen</strong> oder klicken zum Auswählen</p>
+            <p class="muted">Duplikate werden automatisch per SHA-256 erkannt</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Automatik &amp; Quellenstatus</h2>
+              <p class="muted">Konfiguration erfolgt über die Home Assistant Add-on-Optionen</p>
+            </div>
+            <button id="btnSyncNow2" class="btn btn-primary btn-sm" type="button">↻ Jetzt abrufen</button>
+          </div>
+          <div id="statusCards" class="status-grid"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Home Assistant Sensoren</h2>
+            <p class="muted">Werden nach jedem Import automatisch über die Supervisor API aktualisiert</p>
+          </div>
+          <button id="btnPublishSensors" class="btn btn-secondary btn-sm" type="button">📡 Sensoren aktualisieren</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Entity ID</th>
+                <th>Name</th>
+                <th class="num">Aktueller Wert</th>
+                <th>Wichtige Attribute</th>
+              </tr>
+            </thead>
+            <tbody id="sensorsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Sync-Verlauf</h2>
+            <p class="muted">Letzte automatische und manuelle Durchläufe</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Zeitpunkt (UTC)</th>
+                <th>Auslöser</th>
+                <th>Status</th>
+                <th class="num">Neu</th>
+                <th class="num">Bekannt</th>
+                <th>Meldung</th>
+              </tr>
+            </thead>
+            <tbody id="syncLogsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Receipt Detail Modal -->
+  <div id="receiptModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="receiptModal"></div>
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalReceiptTitle">Einkaufsdetails</h2>
+          <p class="muted" id="modalReceiptMeta"></p>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-close-modal="receiptModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="receipt-edit-bar">
+          <label>Händler <input id="editReceiptMerchant" type="text" /></label>
+          <label>Datum <input id="editReceiptDate" type="date" /></label>
+          <label>Summe (€) <input id="editReceiptTotal" type="number" step="0.01" /></label>
+          <div class="receipt-edit-actions">
+            <button id="btnSaveReceiptMeta" class="btn btn-primary btn-sm" type="button">Speichern</button>
+            <a id="btnOpenPdf" class="btn btn-secondary btn-sm hidden" target="_blank" rel="noopener">Original-PDF</a>
+            <button id="btnReparseReceipt" class="btn btn-ghost btn-sm hidden" type="button">↻ Neu auslesen</button>
+            <button id="btnDeleteReceipt" class="btn btn-danger btn-sm" type="button">Löschen</button>
+          </div>
+        </div>
+        <div id="modalReceiptWarnings" class="warning-box hidden"></div>
+
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Artikel (Bon)</th>
+                <th>Produktgruppe</th>
+                <th>Kategorie</th>
+                <th class="num">Menge</th>
+                <th class="num">Preis</th>
+                <th class="num">Speichern</th>
+              </tr>
+            </thead>
+            <tbody id="modalItemsBody"></tbody>
+          </table>
+        </div>
+
+        <details class="raw-text-details">
+          <summary>Ausgelesenen Rohtext anzeigen</summary>
+          <pre id="modalRawText"></pre>
+        </details>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Price History Modal -->
+  <div id="productModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" data-close-modal="productModal"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h2 id="productModalTitle">Preisverlauf</h2>
+          <p class="muted" id="productModalSubtitle"></p>
+        </div>
+        <button class="btn btn-ghost btn-sm" data-close-modal="productModal" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="productHistoryChart" class="chart-container" style="min-height: 220px;"></div>
+        <div class="table-wrap" style="margin-top: 16px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Datum</th>
+                <th>Händler</th>
+                <th>Originaltext</th>
+                <th class="num">Einzelpreis</th>
+                <th class="num">Gesamt</th>
+              </tr>
+            </thead>
+            <tbody id="productHistoryBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="static/app.js"></script>
+</body>
+</html>

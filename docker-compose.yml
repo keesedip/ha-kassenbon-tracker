@@ -1,0 +1,30 @@
+services:
+  kassenbon-tracker:
+    build: ./kassenbon_tracker
+    container_name: kassenbon-tracker
+    restart: unless-stopped
+    ports:
+      - "8099:8099"
+    volumes:
+      - ./data:/data
+      - ./kassenbons:/share/kassenbons
+    environment:
+      DATA_DIR: /data
+      KT_WATCH_FOLDER: /share/kassenbons
+      KT_SCHEDULE_MODE: daily
+      KT_SCHEDULE_TIME: "06:30"
+      KT_IMAP_ENABLED: "false"
+      # Optional für IMAP:
+      # KT_IMAP_ENABLED: "true"
+      # KT_IMAP_HOST: "imap.gmail.com"
+      # KT_IMAP_USERNAME: "deine@email.de"
+      # KT_IMAP_PASSWORD: "dein-app-passwort"
+      # KT_IMAP_FOLDER: "Kassenbons"
+      # Optional für Home Assistant Sensoren im Standalone-Docker-Betrieb:
+      # KT_HA_BASE_URL: "http://homeassistant.local:8123/api"
+      # KT_HA_TOKEN: "dein-long-lived-access-token"
+      # Optional für Hybrid-KI (gemini | openai | ollama):
+      # KT_AI_PROVIDER: "none"
+      # KT_AI_MODE: "fallback"
+      # KT_AI_API_KEY: ""
+      # KT_AI_MODEL: "gemini-2.5-flash"

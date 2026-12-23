@@ -1,0 +1,76 @@
+configuration:
+  schedule_mode:
+    name: "Zeitplan-Modus"
+    description: "Wie oft Kassenbons automatisch eingelesen werden sollen (daily = täglich, weekly = wöchentlich, interval_hours = alle X Stunden, manual = nur manuell)."
+  schedule_time:
+    name: "Uhrzeit (HH:MM)"
+    description: "Uhrzeit für den täglichen oder wöchentlichen automatischen Abruf (z. B. 06:30)."
+  schedule_weekday:
+    name: "Wochentag (bei wöchentlich)"
+    description: "Wochentag für den wöchentlichen Abruf (mon, tue, wed, thu, fri, sat, sun)."
+  schedule_interval_hours:
+    name: "Intervall in Stunden"
+    description: "Abruf-Intervall in Stunden (nur aktiv bei Modus 'interval_hours')."
+  imap_enabled:
+    name: "E-Mail-Abruf (IMAP) aktivieren"
+    description: "Lädt PDF-Kassenbons automatisch aus einem E-Mail-Postfach (ideal für REWE eBon, dm, Lidl, EDEKA, Rossmann)."
+  imap_host:
+    name: "IMAP-Server"
+    description: "Hostname des IMAP-Servers (z. B. imap.gmail.com, imap.gmx.net, imap.web.de, imap.mail.me.com)."
+  imap_port:
+    name: "IMAP-Port"
+    description: "Port des IMAP-Servers (Standard: 993 für SSL/TLS)."
+  imap_use_ssl:
+    name: "IMAP SSL/TLS verwenden"
+    description: "Verschlüsselte Verbindung (SSL) zum IMAP-Server nutzen."
+  imap_username:
+    name: "IMAP-Benutzername"
+    description: "E-Mail-Adresse oder Benutzername für das Postfach."
+  imap_password:
+    name: "IMAP-Passwort / App-Passwort"
+    description: "Passwort oder App-spezifisches Passwort (bei Gmail/iCloud zwingend App-Passwort nutzen)."
+  imap_folder:
+    name: "IMAP-Ordner"
+    description: "Postfach-Ordner, der durchsucht werden soll (z. B. INBOX oder Kassenbons)."
+  imap_subject_filter:
+    name: "Betreff-Filter (kommagetrennt, optional)"
+    description: "Nur E-Mails prüfen, deren Betreff eines dieser Wörter enthält. Leer lassen, um alle Mails mit PDF-Anhang im Ordner zu prüfen."
+  imap_sender_filter:
+    name: "Absender-Filter (kommagetrennt, optional)"
+    description: "Optional nach Absender filtern (z. B. rewe,edeka,lidl,dm,rossmann,aldi,kaufland)."
+  imap_processed_folder:
+    name: "IMAP-Zielordner für verarbeitete Mails (optional)"
+    description: "Optionaler IMAP-Ordner, in den verarbeitete Mails verschoben werden sollen. Leer lassen, um Mails im Ordner zu belassen."
+  imap_lookback_days:
+    name: "Rückblick-Zeitraum (Tage)"
+    description: "Wie viele Tage rückwirkend E-Mails im IMAP-Ordner geprüft werden sollen."
+  watch_folder:
+    name: "Lokaler Überwachungsordner"
+    description: "Lokaler Ordner in Home Assistant für PDF-Kassenbons (Standard: /share/kassenbons). Kann parallel zu IMAP genutzt werden."
+  ocr_enabled:
+    name: "OCR für gescannte PDFs aktivieren"
+    description: "Nutzt lokales Tesseract-OCR (Deutsch), falls ein PDF keinen eingebetteten Text enthält (z. B. Foto-Scans)."
+  ai_provider:
+    name: "KI-Anbieter (optional)"
+    description: "Optionaler KI-Anbieter für schwierige Bons und präzisere Produktgruppierung (none = 100 % lokal)."
+  ai_mode:
+    name: "KI-Modus"
+    description: "fallback = erst lokaler Parser, KI nur bei geringer Sicherheit oder vielen unbekannten Artikeln; always = immer KI nutzen."
+  ai_api_key:
+    name: "KI API-Schlüssel"
+    description: "API-Key für Gemini oder OpenAI (für lokales Ollama nicht erforderlich)."
+  ai_model:
+    name: "KI-Modell"
+    description: "Modellname (z. B. gemini-2.5-flash, gpt-4o-mini oder llama3.2 für Ollama)."
+  ai_base_url:
+    name: "KI Basis-URL (für Ollama / kompatible APIs)"
+    description: "Basis-URL für Ollama (z. B. http://192.168.1.50:11434) oder einen OpenAI-kompatiblen Endpunkt."
+  ha_sensors_enabled:
+    name: "Home Assistant Sensoren veröffentlichen"
+    description: "Erstellt und aktualisiert automatisch Sensoren (sensor.kassenbon_*) in Home Assistant."
+  currency:
+    name: "Währung"
+    description: "Währungscode für Anzeige und Home Assistant Sensoren (Standard: EUR)."
+  log_level:
+    name: "Log-Level"
+    description: "Detailgrad der Protokolle (debug, info, warning, error)."

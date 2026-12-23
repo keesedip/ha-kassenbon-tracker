@@ -1,0 +1,76 @@
+configuration:
+  schedule_mode:
+    name: "Schedule Mode"
+    description: "How often receipts should be synced automatically (daily, weekly, interval_hours, manual)."
+  schedule_time:
+    name: "Schedule Time (HH:MM)"
+    description: "Time of day for daily or weekly sync (e.g. 06:30)."
+  schedule_weekday:
+    name: "Weekday (for weekly)"
+    description: "Day of the week for weekly sync (mon, tue, wed, thu, fri, sat, sun)."
+  schedule_interval_hours:
+    name: "Interval (Hours)"
+    description: "Sync interval in hours (only used when mode is 'interval_hours')."
+  imap_enabled:
+    name: "Enable IMAP Email Sync"
+    description: "Automatically fetch PDF receipts from an IMAP mailbox (ideal for digital supermarket receipts)."
+  imap_host:
+    name: "IMAP Server"
+    description: "Hostname of the IMAP server (e.g. imap.gmail.com)."
+  imap_port:
+    name: "IMAP Port"
+    description: "Port of the IMAP server (default: 993 for SSL)."
+  imap_use_ssl:
+    name: "Use IMAP SSL/TLS"
+    description: "Connect to the IMAP server using SSL/TLS."
+  imap_username:
+    name: "IMAP Username"
+    description: "Email address or username for the mailbox."
+  imap_password:
+    name: "IMAP Password / App Password"
+    description: "Password or app-specific password."
+  imap_folder:
+    name: "IMAP Folder"
+    description: "Mailbox folder to scan (e.g. INBOX or Receipts)."
+  imap_subject_filter:
+    name: "Subject Filter (comma-separated, optional)"
+    description: "Only inspect emails whose subject contains one of these keywords. Leave empty to check all PDF attachments."
+  imap_sender_filter:
+    name: "Sender Filter (comma-separated, optional)"
+    description: "Optional comma-separated sender keywords (e.g. rewe,edeka,lidl,dm)."
+  imap_processed_folder:
+    name: "IMAP Processed Folder (optional)"
+    description: "Optional mailbox folder to move processed emails to."
+  imap_lookback_days:
+    name: "Lookback Window (Days)"
+    description: "How many days back to search for receipt emails."
+  watch_folder:
+    name: "Local Watch Folder"
+    description: "Local Home Assistant folder scanned for PDF receipts (default: /share/kassenbons)."
+  ocr_enabled:
+    name: "Enable OCR for Scanned PDFs"
+    description: "Uses local Tesseract OCR (German) when a PDF has no embedded text."
+  ai_provider:
+    name: "AI Provider (optional)"
+    description: "Optional AI provider for difficult receipts and product grouping (none = 100% local)."
+  ai_mode:
+    name: "AI Mode"
+    description: "fallback = local parser first, AI only on low confidence; always = always use AI."
+  ai_api_key:
+    name: "AI API Key"
+    description: "API key for Gemini or OpenAI (not required for local Ollama)."
+  ai_model:
+    name: "AI Model"
+    description: "Model name (e.g. gemini-2.5-flash, gpt-4o-mini, or llama3.2)."
+  ai_base_url:
+    name: "AI Base URL (Ollama / OpenAI-compatible)"
+    description: "Base URL for Ollama or an OpenAI-compatible API endpoint."
+  ha_sensors_enabled:
+    name: "Publish Home Assistant Sensors"
+    description: "Automatically publish and update sensor.kassenbon_* entities in Home Assistant."
+  currency:
+    name: "Currency"
+    description: "Currency code for display and Home Assistant sensors (default: EUR)."
+  log_level:
+    name: "Log Level"
+    description: "Logging verbosity (debug, info, warning, error)."
