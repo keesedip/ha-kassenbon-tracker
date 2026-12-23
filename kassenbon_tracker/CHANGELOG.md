@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Docker-Build-Fix für Home Assistant OS / Supervisor: `build.yaml` an das Supervisor-Schema angepasst und `Dockerfile` + `run.sh` sowohl für Debian (`apt-get`) als auch Alpine (`apk` / `/bin/ash`) kompatibel gemacht.
+
 ## 1.0.0
 
 - Erstveröffentlichung des Home Assistant Add-ons **Kassenbon Tracker**.
