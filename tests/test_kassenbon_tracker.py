@@ -142,6 +142,38 @@ def test_trailing_minus_and_multiline_item():
     assert rabatt.category == "Rabatte & Coupons"
 
 
+def test_edeka_inline_qty_and_compound_categories():
+    from app.parser import parse_receipt_text
+
+    edeka_text = """
+    EDEKA Markt
+    19.12.2026 14:15
+    jolea Handcreme                   0,99 A
+    Bio E.Haferflocken 0,85 € x 2     1,70 B
+    Bio E.Finn Brød 0,95 € x 2        1,90 B
+    SUMME EUR                         4,59
+    """
+    parsed = parse_receipt_text(edeka_text, filename="edeka_app.pdf")
+    assert parsed.merchant == "EDEKA"
+    assert parsed.total_amount == 4.59
+    assert parsed.confidence >= 0.95
+    assert len(parsed.items) == 3
+
+    creme = next(i for i in parsed.items if "Handcreme" in i.raw_name)
+    assert creme.category == "Drogerie & Hygiene"
+
+    oats = next(i for i in parsed.items if "Haferflocken" in i.raw_name)
+    assert oats.quantity == 2.0
+    assert oats.unit_price == 0.85
+    assert oats.total_price == 1.70
+    assert oats.category == "Grundnahrungsmittel & Konserven"
+
+    bread = next(i for i in parsed.items if "Brød" in i.raw_name)
+    assert bread.quantity == 2.0
+    assert bread.unit_price == 0.95
+    assert bread.category == "Backwaren & Brot"
+
+
 def test_full_api_workflow_upload_analytics_rules_sensors(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("KT_WATCH_FOLDER", str(tmp_path / "watch"))

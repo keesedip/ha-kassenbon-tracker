@@ -96,7 +96,7 @@ BUILTIN_RULES: list[tuple[str, str, str]] = [
 
     # Backwaren & Brot
     (r"\b(brötchen|broetchen|semmel|laugenstange|laugenbrezel|brezel|croissant|baguette|ciabatta)\b", "Brötchen & Gebäck", "Backwaren & Brot"),
-    (r"\b(toast|sandwich|vollkornbrot|mischbrot|roggenbrot|bauernbrot|dinkelbrot|knäckebrot|knaeckebrot|zwieback|brot|wraptortilla|wraps|pita)\b", "Brot & Toast", "Backwaren & Brot"),
+    (r"\b(\w*toast\w*|sandwich|\w*brot\b|\w*br[oöø]d\b|zwieback|wraptortilla|wraps|pita)\b", "Brot & Toast", "Backwaren & Brot"),
     (r"\b(kuchen|muffin|donut|berliner|krapfen|teilchen|plunder|torte|hefezopf|stollen)\b", "Kuchen & Süßgebäck", "Backwaren & Brot"),
 
     # Kaffee & Tee
@@ -123,14 +123,14 @@ BUILTIN_RULES: list[tuple[str, str, str]] = [
 
     # Grundnahrungsmittel & Konserven
     (r"\b(nudeln|pasta|spaghetti|penne|fusilli|macaroni|tagliatelle|gnocchi|spätzle|barilla|de\s*cecco)\b", "Pasta & Nudeln", "Grundnahrungsmittel & Konserven"),
-    (r"\b(reis|basmati|jasminreis|risotto|couscous|bulgur|quinoa|linsen|kichererbsen|bohnen)\b", "Reis & Hülsenfrüchte", "Grundnahrungsmittel & Konserven"),
+    (r"\b(reis|basmati|jasminreis|risotto|couscous|bulgur|quinoa|linsen\w*|kichererbsen|bohnen)\b", "Reis & Hülsenfrüchte", "Grundnahrungsmittel & Konserven"),
     (r"\b(mehl|zucker|puderzucker|vanillezucker|backpulver|hefe|salz|pfeffer|gewürz|zimt|paprikapulver|curry|brühe|gemüsebrühe)\b", "Backzutaten & Gewürze", "Grundnahrungsmittel & Konserven"),
     (r"\b(olivenöl|rapsöl|sonnenblumenöl|speiseöl|essig|balsamico|öl\b|oel\b)\b", "Öl & Essig", "Grundnahrungsmittel & Konserven"),
-    (r"\b(müsli|muesli|haferflocken|cornflakes|cerealien|granola|porridge|kellogg)\b", "Müsli & Cerealien", "Grundnahrungsmittel & Konserven"),
+    (r"\b(müsli|muesli|haferfloc\w*|cornflakes|cerealien|granola|porridge|kellogg)\b", "Müsli & Cerealien", "Grundnahrungsmittel & Konserven"),
     (r"\b(marmelade|konfitüre|honig|aufstrich|erdnussbutter|hummus|pesto|tomatenmark|passata|passierte|gehackte\s*tomaten|ketchup|senf|mayonnaise|mayo|sojasauce|sauce|soße|dressing|suppe|eintopf|konserve|mais|erbsen|oliven)\b", "Soßen, Aufstriche & Konserven", "Grundnahrungsmittel & Konserven"),
 
     # Drogerie & Hygiene
-    (r"\b(shampoo|duschgel|duschbad|seife|handseife|deo|deodorant|zahnpasta|zahnbürste|mundspülung|zahnseide|creme|lotion|bodylotion|sonnencreme|lippenpflege|rasierer|rasierklinge|rasierschaum|parfüm|nivea|dove|balea|isana|elmex|oral-b|colgate)\b", "Körperpflege", "Drogerie & Hygiene"),
+    (r"\b(shampoo|duschgel|duschbad|\w*seife|deo|deodorant|zahnpasta|zahnbürste|mundspülung|zahnseide|\w*creme|\w*lotion|lippenpflege|rasierer|rasierklinge|rasierschaum|parfüm|nivea|dove|balea|jolea|isana|elmex|oral-b|colgate)\b", "Körperpflege", "Drogerie & Hygiene"),
     (r"\b(toilettenpapier|klopapier|taschentücher|tempo|küchenrolle|zewa|kosmetiktücher|wattepads|wattestäbchen|feuchttücher|windeln|pampers|tampons|binden|slipeinlagen|pflaster)\b", "Hygiene & Papierwaren", "Drogerie & Hygiene"),
 
     # Haushalt & Reinigung

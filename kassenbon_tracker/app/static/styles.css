@@ -785,6 +785,16 @@ input:focus {
   z-index: 200;
 }
 
+.row-dirty {
+  background: rgba(3, 169, 244, 0.1) !important;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.btn-saved {
+  background: var(--success) !important;
+  color: #ffffff !important;
+}
+
 .hidden {
   display: none !important;
 }

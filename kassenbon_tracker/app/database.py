@@ -414,13 +414,30 @@ class Database:
         match_type: str = "contains",
         priority: int = 100,
     ) -> int:
+        pat = pattern.strip()
+        cat = category.strip()
+        grp = product_group.strip()
         with self.connect() as conn:
+            existing = conn.execute(
+                "SELECT id FROM custom_rules WHERE LOWER(pattern) = LOWER(?) AND match_type = ?",
+                (pat, match_type),
+            ).fetchone()
+            if existing:
+                conn.execute(
+                    """
+                    UPDATE custom_rules
+                    SET category = ?, product_group = ?, priority = ?
+                    WHERE id = ?
+                    """,
+                    (cat, grp, int(priority), int(existing["id"])),
+                )
+                return int(existing["id"])
             cur = conn.execute(
                 """
                 INSERT INTO custom_rules (pattern, match_type, category, product_group, priority, created_at)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (pattern.strip(), match_type, category.strip(), product_group.strip(), int(priority), _utcnow()),
+                (pat, match_type, cat, grp, int(priority), _utcnow()),
             )
             return int(cur.lastrowid)
 

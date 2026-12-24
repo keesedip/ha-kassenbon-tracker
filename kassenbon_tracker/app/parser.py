@@ -116,6 +116,11 @@ QTY_DETAIL_RE = re.compile(
 # Inline quantity prefix on item name: "2x BANANEN", "3 x MILCH"
 INLINE_QTY_RE = re.compile(r"^(?P<qty>\d+)\s*[xX\*]\s+(?P<rest>.+)$")
 
+# Inline EDEKA App suffix before total price: "Bio E.Haferflocken 0,85 € x 2"
+INLINE_UNIT_QTY_SUFFIX_RE = re.compile(
+    r"^(?P<rest>.+?)\s*(?P<unit_price>\d{1,4}[.,]\d{2})\s*(?:€|EUR)\s*[xX\*]\s*(?P<qty>\d+(?:[.,]\d+)?)\s*$"
+)
+
 # Total extraction patterns
 TOTAL_LINE_RE = re.compile(
     r"(?i)(?:summe|gesamt(?:betrag|summe)?|zu\s+zahlen|endbetrag|total)(?:\s+(?:eur|€))?\s*[:.]?\s*(?P<amount>\d{1,5}[.,]\d{2})\s*(?:€|EUR)?\b"
@@ -147,10 +152,11 @@ def _extract_text_pdfplumber(pdf_bytes: bytes) -> str:
         pages_text: list[str] = []
         with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
             for page in pdf.pages:
-                # layout=True preserves left/right columns on supermarket eBons
-                txt = page.extract_text(layout=True) or ""
+                # Default word-grouped extraction keeps left/right columns on one line
+                # without fixed-grid character interleaving (common on EDEKA eBons).
+                txt = page.extract_text(x_tolerance=2, y_tolerance=3) or ""
                 if not txt.strip():
-                    txt = page.extract_text() or ""
+                    txt = page.extract_text(layout=True) or ""
                 if txt.strip():
                     pages_text.append(txt)
         return "\n".join(pages_text)
@@ -406,6 +412,19 @@ def parse_receipt_text(
                     qty = float(qty_int)
                     raw_name = iq.group("rest").strip()
                     unit_price = round(price_val / qty, 2)
+            else:
+                # Check EDEKA App inline suffix like "Bio E.Haferflocken 0,85 € x 2"
+                su = INLINE_UNIT_QTY_SUFFIX_RE.match(raw_name)
+                if su:
+                    try:
+                        s_qty = _to_float(su.group("qty"))
+                        s_up = _to_float(su.group("unit_price"))
+                        if s_qty > 0 and abs(round(s_qty * s_up, 2) - abs(price_val)) <= 0.05:
+                            qty = s_qty
+                            unit_price = round(s_up, 2)
+                            raw_name = su.group("rest").strip(" .:-")
+                    except ValueError:
+                        pass
 
         is_deposit = bool(DEPOSIT_RE.search(raw_name))
         is_discount = bool(DISCOUNT_RE.search(raw_name)) or (price_val < 0 and not is_deposit)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.2
+
+- Fix im Einkaufs-Modal: Der obere Button **Speichern** speichert jetzt sowohl die Kopfdaten als auch **alle geänderten Positionen und „Als Regel merken“-Haken** (zählt ungespeicherte Änderungen als `Alle speichern (N)` und markiert bearbeitete Zeilen).
+- Verbesserte PDF-Textextraktion für EDEKA-eBons (verhindert ineinander geschobene Zeichen wie `Haferfloc0k,e8n5 € x 2`) inkl. Erkennung von Inline-Mengenangaben (`0,85 € x 2`).
+- Erweiterte deutsche Kategorisierungsregeln (z. B. `*creme` wie `Handcreme`, `*brød`/`*brot`, `Haferflocken`, `Linsen`) und automatische Regel-Deduplizierung.
+
 ## 1.0.1
 
 - Docker-Build-Fix für Home Assistant OS / Supervisor: `build.yaml` an das Supervisor-Schema angepasst und `Dockerfile` + `run.sh` sowohl für Debian (`apt-get`) als auch Alpine (`apk` / `/bin/ash`) kompatibel gemacht.

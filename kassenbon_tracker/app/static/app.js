@@ -519,6 +519,57 @@ function renderReceiptsTable() {
   });
 }
 
+function parseDecimalInput(val, fallback = 0) {
+  const num = parseFloat(String(val ?? "").replace(",", "."));
+  return Number.isFinite(num) ? num : fallback;
+}
+
+function updateModalSaveButtonLabel() {
+  const btn = document.getElementById("btnSaveReceiptMeta");
+  if (!btn) return;
+  const dirtyCount = document.querySelectorAll('#modalItemsBody tr[data-dirty="true"]').length;
+  btn.textContent = dirtyCount > 0 ? `Alle speichern (${dirtyCount})` : "Speichern";
+}
+
+async function saveItemRow(row) {
+  const itemId = Number(row.dataset.itemRow);
+  const saveBtn = row.querySelector(".btn-save-item");
+  const payload = {
+    product_group: row.querySelector(".item-group").value.trim(),
+    category: row.querySelector(".item-cat").value,
+    quantity: parseDecimalInput(row.querySelector(".item-qty").value, 1),
+    total_price: parseDecimalInput(row.querySelector(".item-price").value, 0),
+    save_rule: row.querySelector(".item-save-rule").checked,
+    apply_to_existing: true,
+  };
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "…";
+  }
+  try {
+    const res = await apiFetch(`api/items/${itemId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    row.dataset.dirty = "false";
+    row.classList.remove("row-dirty");
+    row.querySelector(".item-save-rule").checked = false;
+    if (saveBtn) {
+      saveBtn.textContent = "✓";
+      saveBtn.classList.add("btn-saved");
+      setTimeout(() => saveBtn.classList.remove("btn-saved"), 1400);
+    }
+    updateModalSaveButtonLabel();
+    return res;
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      if (saveBtn.textContent === "…") saveBtn.textContent = "✓";
+    }
+  }
+}
+
 async function openReceiptModal(receiptId) {
   try {
     const rec = await apiFetch(`api/receipts/${receiptId}`);
@@ -554,7 +605,7 @@ async function openReceiptModal(receiptId) {
     tbody.innerHTML = (rec.items || [])
       .map(
         (it) => `
-        <tr data-item-row="${it.id}">
+        <tr data-item-row="${it.id}" data-dirty="false">
           <td>
             <div style="font-weight:600;">${escapeHtml(it.raw_name)}</div>
             <label class="checkbox-label" style="font-size:0.75rem;color:var(--muted);margin-top:3px;">
@@ -565,40 +616,45 @@ async function openReceiptModal(receiptId) {
           <td><select class="item-cat">${catOptions}</select></td>
           <td class="num"><input type="number" step="0.01" class="item-qty" value="${it.quantity}" style="width:68px;" /></td>
           <td class="num"><input type="number" step="0.01" class="item-price" value="${Number(it.total_price).toFixed(2)}" style="width:82px;" /></td>
-          <td class="num"><button class="btn btn-primary btn-sm btn-save-item" type="button">✓</button></td>
+          <td class="num"><button class="btn btn-primary btn-sm btn-save-item" type="button" title="Diese Position speichern">✓</button></td>
         </tr>`
       )
       .join("");
 
-    // Set selected categories & wire save buttons
+    // Set selected categories, track dirty edits & wire per-row save buttons
     (rec.items || []).forEach((it) => {
       const row = tbody.querySelector(`[data-item-row="${it.id}"]`);
       if (!row) return;
       row.querySelector(".item-cat").value = it.category;
+
+      const markDirty = () => {
+        row.dataset.dirty = "true";
+        row.classList.add("row-dirty");
+        updateModalSaveButtonLabel();
+      };
+      row.querySelectorAll("input, select").forEach((ctrl) => {
+        ctrl.addEventListener("change", markDirty);
+        if (ctrl.tagName === "INPUT" && ctrl.type !== "checkbox") {
+          ctrl.addEventListener("input", markDirty);
+        }
+      });
+
       row.querySelector(".btn-save-item").addEventListener("click", async () => {
-        const payload = {
-          product_group: row.querySelector(".item-group").value.trim(),
-          category: row.querySelector(".item-cat").value,
-          quantity: parseFloat(row.querySelector(".item-qty").value) || 1,
-          total_price: parseFloat(row.querySelector(".item-price").value) || 0,
-          save_rule: row.querySelector(".item-save-rule").checked,
-          apply_to_existing: true,
-        };
         try {
-          const res = await apiFetch(`api/items/${it.id}`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          });
+          const res = await saveItemRow(row);
           const extra = res.rule_id ? ` (+ Regel gespeichert, ${res.reapplied_count} Artikel aktualisiert)` : "";
           showToast(`Artikel aktualisiert${extra}`);
           await refreshAll();
+          if (res.rule_id && res.reapplied_count > 0) {
+            await openReceiptModal(state.activeReceiptId);
+          }
         } catch (err) {
-          showToast(`Fehler: ${err.message}`);
+          showToast(`Fehler: ${err.message}`, 5000);
         }
       });
     });
 
+    updateModalSaveButtonLabel();
     document.getElementById("modalRawText").textContent = rec.raw_text || "(Kein Rohtext vorhanden)";
     document.getElementById("receiptModal").classList.remove("hidden");
   } catch (err) {
@@ -1065,6 +1121,8 @@ function initEvents() {
   // Receipt modal actions
   document.getElementById("btnSaveReceiptMeta").addEventListener("click", async () => {
     if (!state.activeReceiptId) return;
+    const saveBtn = document.getElementById("btnSaveReceiptMeta");
+    saveBtn.disabled = true;
     try {
       await apiFetch(`api/receipts/${state.activeReceiptId}`, {
         method: "PATCH",
@@ -1072,14 +1130,37 @@ function initEvents() {
         body: JSON.stringify({
           merchant: document.getElementById("editReceiptMerchant").value.trim(),
           receipt_date: document.getElementById("editReceiptDate").value,
-          total_amount: parseFloat(document.getElementById("editReceiptTotal").value),
+          total_amount: parseDecimalInput(document.getElementById("editReceiptTotal").value, 0),
         }),
       });
-      showToast("Einkauf gespeichert.");
+
+      // Also persist every edited item row (or row with "Als Regel merken" checked)
+      const rowsToSave = Array.from(document.querySelectorAll("#modalItemsBody tr")).filter(
+        (row) => row.dataset.dirty === "true" || row.querySelector(".item-save-rule")?.checked
+      );
+      let savedItems = 0;
+      let savedRules = 0;
+      let reappliedTotal = 0;
+      for (const row of rowsToSave) {
+        const res = await saveItemRow(row);
+        savedItems += 1;
+        if (res.rule_id) savedRules += 1;
+        reappliedTotal += res.reapplied_count || 0;
+      }
+
+      const parts = ["Einkauf gespeichert"];
+      if (savedItems > 0) parts.push(`${savedItems} Position(en) aktualisiert`);
+      if (savedRules > 0) parts.push(`${savedRules} Regel(n) gemerkt`);
+      if (reappliedTotal > 0) parts.push(`${reappliedTotal} weitere Artikel angepasst`);
+      showToast(`${parts.join(" · ")}.`);
+
       await refreshAll();
       await openReceiptModal(state.activeReceiptId);
     } catch (err) {
-      showToast(`Fehler: ${err.message}`);
+      showToast(`Fehler beim Speichern: ${err.message}`, 5000);
+    } finally {
+      saveBtn.disabled = false;
+      updateModalSaveButtonLabel();
     }
   });
 
