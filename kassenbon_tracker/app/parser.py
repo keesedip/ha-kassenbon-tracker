@@ -47,6 +47,7 @@ class ParsedReceipt:
 
 
 # Merchant recognition patterns (regex -> canonical display name)
+# Note: bare "netto" is intentionally NOT here because German VAT tables always contain "Netto / Brutto".
 MERCHANT_PATTERNS: list[tuple[str, str]] = [
     (r"\brewe\b", "REWE"),
     (r"\bedeka\b|\be[- ]?center\b|\be[- ]?neukauf\b", "EDEKA"),
@@ -55,7 +56,7 @@ MERCHANT_PATTERNS: list[tuple[str, str]] = [
     (r"\baldi\s*nord\b", "ALDI Nord"),
     (r"\baldi\b", "ALDI"),
     (r"\bkaufland\b", "Kaufland"),
-    (r"\bnetto\b", "Netto"),
+    (r"\bnetto\s*marken[- ]?discount\b|\bnetto\s+marken\b|\bnetto\s+aps\b|\bnetto[- ]?online\.de\b|\bwww\.netto\b", "Netto"),
     (r"\bpenny\b", "PENNY"),
     (r"\bdm[- ]?drogerie\b|\bdm\s+markt\b|\bwww\.dm\.de\b", "dm"),
     (r"\brossmann\b", "Rossmann"),
@@ -77,6 +78,21 @@ MERCHANT_PATTERNS: list[tuple[str, str]] = [
     (r"\bapotheke\b", "Apotheke"),
     (r"\bb[äa]ckerei\b", "Bäckerei"),
 ]
+
+# Exclusive store private-label / loyalty signals used as fallback when a receipt's logo is an image
+PRIVATE_LABEL_MERCHANT_PATTERNS: list[tuple[str, str]] = [
+    (r"\bk[- ]?classic\b|\bk[- ]?bio\b|\bk[- ]?purland\b|\bk[- ]?faves\b|\bk[- ]?take\s*it\s*veggie\b|\bk[- ]?card\b", "Kaufland"),
+    (r"\bja!\b|\brewe\s*beste\s*wahl\b|\brewe\s*feine\s*welt\b", "REWE"),
+    (r"\bgut\s*&\s*g[üu]nstig\b|\bg&g\b|\bedeka\s*bio\b", "EDEKA"),
+    (r"\bmilbona\b|\blidl\s*plus\b|\bsolevita\b|\bfreeway\b|\bcien\b", "LIDL"),
+    (r"\bbalea\b|\bdenkmit\b|\bdm\s*bio\b|\bsanft\s*&\s*sicher\b", "dm"),
+    (r"\bisana\b|\bdomol\b|\benerbio\b|\balterra\b", "Rossmann"),
+    (r"\bmilsani\b|\btandil\b|\brio\s*d'oro\b|\bgut\s*drei\s*eichen\b", "ALDI"),
+]
+
+# Header-only Netto check (must NOT be on a VAT/tax line containing Brutto/MwSt/Steuer/%)
+HEADER_NETTO_RE = re.compile(r"(?i)^\s*netto(?:\s+(?:markt|filiale|discount))?\s*$")
+VAT_CONTEXT_RE = re.compile(r"(?i)\b(brutto|mwst|ust|steuer|summe|betrag|eur)\b|%")
 
 # Lines that indicate summary / payment / metadata rather than purchased items
 NON_ITEM_PATTERNS = re.compile(
@@ -232,14 +248,39 @@ def extract_pdf_text(pdf_bytes: bytes, ocr_enabled: bool = True) -> tuple[str, b
 
 def detect_merchant(text: str, filename: str = "") -> str:
     """Detect supermarket / merchant name from receipt text or filename."""
-    header_sample = "\n".join(text.splitlines()[:18])
-    for sample in (header_sample, text, filename):
-        for pattern, canonical in MERCHANT_PATTERNS:
-            if re.search(pattern, sample, re.IGNORECASE):
-                return canonical
+    lines = text.splitlines()
+    # 1. Header lines (exclude VAT/tax lines so 'Netto / Brutto' never triggers 'Netto')
+    header_lines = [ln for ln in lines[:18] if not VAT_CONTEXT_RE.search(ln)]
+    header_sample = "\n".join(header_lines)
 
-    # Fallback: first non-empty textual line that looks like a shop title
-    for line in text.splitlines()[:6]:
+    for pattern, canonical in MERCHANT_PATTERNS:
+        if re.search(pattern, header_sample, re.IGNORECASE):
+            return canonical
+    for ln in header_lines[:6]:
+        if HEADER_NETTO_RE.match(ln):
+            return "Netto"
+
+    # 2. Filename check (e.g. "Kaufland_2026-12-10.pdf" or "netto_bon.pdf")
+    if filename:
+        for pattern, canonical in MERCHANT_PATTERNS:
+            if re.search(pattern, filename, re.IGNORECASE):
+                return canonical
+        if re.search(r"\bnetto\b", filename, re.IGNORECASE):
+            return "Netto"
+
+    # 3. Full receipt text (excluding VAT lines)
+    body_non_vat = "\n".join(ln for ln in lines if not VAT_CONTEXT_RE.search(ln))
+    for pattern, canonical in MERCHANT_PATTERNS:
+        if re.search(pattern, body_non_vat, re.IGNORECASE):
+            return canonical
+
+    # 4. Exclusive private-label / loyalty card signals (when top store logo is an image)
+    for pattern, canonical in PRIVATE_LABEL_MERCHANT_PATTERNS:
+        if re.search(pattern, text, re.IGNORECASE):
+            return canonical
+
+    # 5. Fallback: first non-empty textual line that looks like a shop title
+    for line in lines[:6]:
         clean = re.sub(r"\s+", " ", line).strip()
         if len(clean) >= 3 and not re.search(r"^\d+[\d\s.,:/-]+$", clean):
             if not re.search(r"(?i)(kassenbon|quittung|beleg|rechnung|ebon|datum)", clean):

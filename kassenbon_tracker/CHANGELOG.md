@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- Fix bei der Händler-Erkennung: Das Wort **„Netto“** aus der deutschen MwSt-Tabelle (`Steuer / Netto / Brutto`) führt nicht mehr zu einer falschen Erkennung als Supermarkt **Netto**.
+- Verbesserte **Kaufland**-Erkennung (auch wenn das Kaufland-Logo im PDF-Kopf nur als Grafik vorliegt): Dateinamen werden vor dem Bon-Text geprüft, und exklusive Eigenmarken/Karten (`K-Classic`, `K-Bio`, `K-Purland`, `K-Card`) werden als Fallback erkannt.
+- *Paulaner Spezi* wird nun sauber als alkoholfreies Getränk statt Bier einsortiert.
+
 ## 1.0.2
 
 - Fix im Einkaufs-Modal: Der obere Button **Speichern** speichert jetzt sowohl die Kopfdaten als auch **alle geänderten Positionen und „Als Regel merken“-Haken** (zählt ungespeicherte Änderungen als `Alle speichern (N)` und markiert bearbeitete Zeilen).

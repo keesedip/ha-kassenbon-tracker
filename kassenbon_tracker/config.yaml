@@ -1,5 +1,5 @@
 name: "Kassenbon Tracker"
-version: "1.0.2"
+version: "1.0.3"
 slug: "kassenbon_tracker"
 description: "Liest PDF-Kassenbons automatisch per IMAP oder lokalem Ordner aus, kategorisiert & gruppiert Produkte und erstellt Kostenverläufe sowie Home Assistant Sensoren."
 url: "https://github.com/keesedip/ha-kassenbon-tracker"

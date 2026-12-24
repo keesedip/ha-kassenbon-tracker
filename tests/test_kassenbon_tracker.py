@@ -174,6 +174,44 @@ def test_edeka_inline_qty_and_compound_categories():
     assert bread.category == "Backwaren & Brot"
 
 
+def test_kaufland_not_misclassified_as_netto_due_to_vat_table():
+    from app.parser import detect_merchant
+
+    # Typical Kaufland eBon where the top logo is a graphic image (no "Kaufland" text in header)
+    # and the VAT summary table contains "Netto" and "Brutto"
+    kaufland_no_logo_text = """
+    Musterstraße 10
+    12345 Musterstadt
+    Tel. 01234/56789
+    K-CLASSIC VOLLMILCH 1L            1,09 B
+    BANANEN                           1,49 B
+    SUMME                             2,58
+    Steuer %   Netto   MwSt   Brutto
+    B  7,00%    2,41   0,17     2,58
+    """
+    assert detect_merchant(kaufland_no_logo_text, filename="bon_1234.pdf") == "Kaufland"
+    assert detect_merchant(kaufland_no_logo_text, filename="Kaufland_2026-12-20.pdf") == "Kaufland"
+
+    # Generic unknown receipt with VAT "Netto" column must NEVER be misclassified as Netto
+    generic_with_vat = """
+    Hofladen Meyer
+    Kartoffeln 2kg                    3,00 B
+    SUMME                             3,00
+    Steuer     Netto   MwSt   Brutto
+    7,0%        2,80   0,20     3,00
+    """
+    assert detect_merchant(generic_with_vat, filename="scan_001.pdf") != "Netto"
+
+    # Real Netto Marken-Discount receipt must still be detected as Netto
+    real_netto = """
+    Netto Marken-Discount Stiftung & Co. KG
+    Hauptstr. 5
+    MILCH                             1,09 B
+    SUMME                             1,09
+    """
+    assert detect_merchant(real_netto, filename="bon.pdf") == "Netto"
+
+
 def test_full_api_workflow_upload_analytics_rules_sensors(tmp_path: Path, monkeypatch):
     monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("KT_WATCH_FOLDER", str(tmp_path / "watch"))
