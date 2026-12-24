@@ -6,6 +6,24 @@ Der **Kassenbon Tracker** ist eine **Home Assistant App (Add-on)** für Home Ass
 
 ---
 
+## Vorschau
+
+### Übersicht, Kostenverlauf & Durchschnitte
+![Übersicht & Kostenverlauf](docs/images/01-overview-dashboard.png)
+
+### Einkäufe prüfen, korrigieren & Regeln lernen
+![Einkaufsdetails und Regellernen](docs/images/02-receipt-detail-modal.png)
+
+### Produktgruppen, Ø-Preise & Preisverlauf (Inflationstracker)
+| Produktgruppen-Übersicht | Preisverlauf pro Produktgruppe |
+| :---: | :---: |
+| ![Artikel & Produktgruppen](docs/images/03-products-overview.png) | ![Preisverlauf Milch](docs/images/04-product-price-history.png) |
+
+### Automatischer Sync, PDF-Upload & Home Assistant Sensoren
+![Sync & Home Assistant Sensoren](docs/images/05-sync-ha-sensors.png)
+
+---
+
 ## Funktionsumfang
 
 - **Direkt in Home Assistant integriert (Ingress)**: Eigenes, offline-fähiges Dashboard in der Home-Assistant-Seitenleiste – ohne Portfreigabe und ohne separaten Login.

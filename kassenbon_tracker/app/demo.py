@@ -53,7 +53,7 @@ LAUGENBREZEL                      1,18 B
 VOLLKORNBROT 500G                 1,79 B
 PAPRIKA MIX 500G                  2,29 B
 KARTOFFELN 2,5KG                  2,99 B
-LACHFILET FRISCH 300G             6,99 B
+LACHSFILET FRISCH 300G            6,99 B
 MILKA ALPENMILCH SCHOKOLADE       1,49 B
 LIDL PLUS RABATT                 -1,20 B
 ----------------------------------------

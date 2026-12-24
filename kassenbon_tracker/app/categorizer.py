@@ -104,7 +104,7 @@ BUILTIN_RULES: list[tuple[str, str, str]] = [
     (r"\b(tee|kräutertee|früchtetee|grüntee|schwarztee|kamille|pfefferminz|teekanne|messmer)\b", "Tee", "Kaffee & Tee"),
 
     # Alkohol
-    (r"\b(bier|pils|weizen|helles|kölsch|altbier|radler|ipa|krombacher|warsteiner|bitburger|becks|paulaner|erdinger|augustiner|jever|radeberger|veltin\w*|oettinger)\b", "Bier", "Alkohol"),
+    (r"\b(bier|pils|weizen|helles|kölsch|altbier|radler|ipa|krombacher|warsteiner|bitburger|becks|paulaner(?!\s*spezi)|erdinger|augustiner|jever|radeberger|veltin\w*|oettinger)\b", "Bier", "Alkohol"),
     (r"\b(wein|rotwein|weißwein|weisswein|rosé|rosewein|riesling|chardonnay|merlot|primitivo|grauburgunder|sekt|prosecco|champagner|aperol|hugo)\b", "Wein & Sekt", "Alkohol"),
     (r"\b(gin|wodka|vodka|rum|whisky|whiskey|likör|likoer|schnaps|korn|jägermeister|ramazzotti|baileys|tequila)\b", "Spirituosen", "Alkohol"),
 
