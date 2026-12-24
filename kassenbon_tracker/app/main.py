@@ -25,7 +25,7 @@ from app.categorizer import DEFAULT_CATEGORIES
 from app.config import AppConfig, load_config
 from app.database import Database
 from app.demo import seed_demo_receipts
-from app.ha_sensors import build_sensor_payloads, publish_ha_sensors
+from app.ha_sensors import LAST_PUBLISH_STATUS, build_sensor_payloads, publish_ha_sensors
 from app.ingestion import ingest_pdf_bytes, run_full_sync
 from app.parser import parse_pdf_receipt
 
@@ -47,6 +47,16 @@ sync_lock = threading.Lock()
 def _configure_scheduler() -> None:
     if scheduler.get_job("auto_sync"):
         scheduler.remove_job("auto_sync")
+
+    # Keep HA REST sensors alive across Home Assistant Core restarts
+    if config.ha_sensors_enabled:
+        scheduler.add_job(
+            _sensor_heartbeat_job,
+            trigger=IntervalTrigger(minutes=15),
+            id="sensor_heartbeat",
+            replace_existing=True,
+            max_instances=1,
+        )
 
     mode = config.schedule_mode
     if mode == "manual":
@@ -76,6 +86,13 @@ def _configure_scheduler() -> None:
         max_instances=1,
     )
     logger.info("Scheduled automatic sync (mode=%s).", mode)
+
+
+def _sensor_heartbeat_job() -> None:
+    try:
+        publish_ha_sensors(db=db, config=config)
+    except Exception as exc:
+        logger.debug("Periodic HA sensor publish failed: %s", exc)
 
 
 def _scheduled_sync_job() -> None:
@@ -178,6 +195,7 @@ def get_status() -> dict[str, Any]:
         },
         "sync_logs": db.list_sync_logs(limit=15),
         "sensors_preview": sensors_preview,
+        "last_sensor_publish": dict(LAST_PUBLISH_STATUS),
     }
 
 

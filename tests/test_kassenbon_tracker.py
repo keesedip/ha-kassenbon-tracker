@@ -323,6 +323,10 @@ def test_full_api_workflow_upload_analytics_rules_sensors(tmp_path: Path, monkey
         assert "sensor.kassenbon_durchschnitt_woche" in sensor_ids
         assert "sensor.kassenbon_durchschnitt_monat" in sensor_ids
         assert "sensor.kassenbon_durchschnitt_jahr" in sensor_ids
+        for s in status_data["sensors_preview"]:
+            attrs = s["attributes"]
+            if attrs.get("device_class") == "monetary":
+                assert attrs.get("state_class") != "measurement"
 
         csv_resp = client.get("/api/export/csv")
         assert csv_resp.status_code == 200

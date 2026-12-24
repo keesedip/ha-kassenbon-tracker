@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.4
+
+- **Fix für Home Assistant Sensoren (`sensor.kassenbon_*`)**:
+  - `SUPERVISOR_TOKEN` wird nun zuverlässig auch unter Home Assistants S6-Overlay (`with-contenv` + `/run/s6/container_environment/SUPERVISOR_TOKEN`) geladen.
+  - **Neu: Automatische MQTT Auto-Discovery** (`services: [mqtt:want]`): Ist der Mosquitto MQTT Broker in Home Assistant installiert, legt die App automatisch ein echtes **Gerät „Kassenbon Tracker“** mit allen 8 Sensoren (inkl. `unique_id` und `default_entity_id`) unter *Einstellungen → Geräte & Dienste → MQTT* an.
+  - **Automatischer Fallback auf Supervisor REST API** (wenn kein MQTT installiert ist) inkl. periodischer Aktualisierung alle 15 Minuten (überlebt Home-Assistant-Neustarts) und korrigierter `state_class` für `device_class: monetary`.
+  - Live-Status im Tab **Sync & HA-Sensoren** zeigt nun exakt an, ob `MQTT Auto-Discovery` oder `Supervisor REST API` aktiv ist und wie viele Sensoren (`8/8`) übertragen wurden.
+
 ## 1.0.3
 
 - Fix bei der Händler-Erkennung: Das Wort **„Netto“** aus der deutschen MwSt-Tabelle (`Steuer / Netto / Brutto`) führt nicht mehr zu einer falschen Erkennung als Supermarkt **Netto**.

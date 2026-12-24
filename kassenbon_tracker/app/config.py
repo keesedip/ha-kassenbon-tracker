@@ -72,16 +72,35 @@ class AppConfig:
         return _parse_csv(self.imap_sender_filter)
 
     @property
+    def supervisor_token(self) -> str:
+        for env_key in ("SUPERVISOR_TOKEN", "HASSIO_TOKEN"):
+            val = os.environ.get(env_key, "").strip()
+            if val:
+                return val
+        for s6_path in (
+            Path("/run/s6/container_environment/SUPERVISOR_TOKEN"),
+            Path("/run/s6/container_environment/HASSIO_TOKEN"),
+        ):
+            try:
+                if s6_path.is_file():
+                    val = s6_path.read_text(encoding="utf-8").strip()
+                    if val:
+                        return val
+            except OSError:
+                pass
+        return ""
+
+    @property
     def effective_ha_url(self) -> str:
         if self.ha_base_url:
             return self.ha_base_url.rstrip("/")
-        if os.environ.get("SUPERVISOR_TOKEN"):
+        if self.supervisor_token:
             return "http://supervisor/core/api"
         return ""
 
     @property
     def effective_ha_token(self) -> str:
-        return self.ha_token or os.environ.get("SUPERVISOR_TOKEN", "")
+        return self.ha_token or self.supervisor_token
 
     def to_public_dict(self) -> dict[str, Any]:
         """Return safe configuration dictionary without exposing passwords/keys."""
@@ -110,7 +129,7 @@ class AppConfig:
             "ai_base_url": self.ai_base_url,
             "ha_sensors_enabled": self.ha_sensors_enabled,
             "ha_connected_mode": "supervisor"
-            if os.environ.get("SUPERVISOR_TOKEN")
+            if self.supervisor_token
             else ("external" if (self.ha_base_url and self.ha_token) else "standalone"),
             "currency": self.currency,
             "log_level": self.log_level,

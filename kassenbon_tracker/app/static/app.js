@@ -855,7 +855,20 @@ function renderSyncTab() {
     },
     {
       label: "HA-Sensoren",
-      value: cfg.ha_sensors_enabled ? `Aktiv (${cfg.ha_connected_mode})` : "Deaktiviert",
+      value: (() => {
+        if (!cfg.ha_sensors_enabled) return "Deaktiviert";
+        const pub = st.last_sensor_publish || {};
+        const modeMap = {
+          mqtt_discovery: "MQTT Auto-Discovery",
+          supervisor_rest: "Supervisor REST API",
+          standalone: "Standalone (kein HA-Token)",
+          disabled: "Deaktiviert",
+        };
+        const label = modeMap[pub.mode] || cfg.ha_connected_mode;
+        if (pub.published > 0) return `Aktiv · ${label} (${pub.published}/${pub.total || 8})`;
+        if (pub.errors && pub.errors.length) return `Fehler (${label}): ${pub.errors[0]}`;
+        return `Aktiv (${label})`;
+      })(),
     },
   ];
 
