@@ -1,3 +1,5 @@
+![Kassenbon Tracker](https://raw.githubusercontent.com/keesedip/ha-kassenbon-tracker/main/kassenbon_tracker/logo.png)
+
 # Home Assistant App (Add-on): Kassenbon Tracker
 
 Der **Kassenbon Tracker** liest automatisch (täglich, wöchentlich oder per Intervall) deine PDF-Kassenbons aus einem **E-Mail-Postfach (IMAP)** und/oder dem lokalen Home-Assistant-Ordner (`/share/kassenbons`) aus, kategorisiert und gruppiert alle gekauften Produkte und stellt ein eigenes Dashboard in der Home-Assistant-Seitenleiste (Ingress) sowie native **Home Assistant Sensoren** bereit.

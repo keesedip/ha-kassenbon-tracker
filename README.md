@@ -1,6 +1,14 @@
-# Home Assistant App (Add-on): Kassenbon Tracker
+<p align="center">
+  <img src="docs/images/logo.png" alt="Kassenbon Tracker — Home Assistant App" width="680" />
+</p>
 
-[![Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled.](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fkeesedip%2Fha-kassenbon-tracker)
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2Fkeesedip%2Fha-kassenbon-tracker">
+    <img src="https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg" alt="Open your Home Assistant instance and show the add add-on repository dialog with a specific repository URL pre-filled." />
+  </a>
+</p>
+
+# Home Assistant App (Add-on): Kassenbon Tracker
 
 Der **Kassenbon Tracker** ist eine **Home Assistant App (Add-on)** für Home Assistant OS und Home Assistant Supervised. Sie liest deine PDF-Kassenbons automatisch täglich oder wöchentlich aus, kategorisiert und gruppiert alle gekauften Produkte, erstellt einen interaktiven **Kostenverlauf inkl. Wochen-, Monats- und Jahresdurchschnitt** direkt in der Home-Assistant-Seitenleiste (Ingress) und veröffentlicht native **Home Assistant Sensoren**.
 

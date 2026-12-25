@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.6
+
+- **Neues eigenes App-Logo & Icon**:
+  - `icon.png` (256×256) für den Home Assistant Add-on Store & die App-Übersicht.
+  - `logo.png` für die Home Assistant App-Info-Seite, die Dokumentation (`DOCS.md`) und das GitHub-`README.md`.
+  - Neues Icon auch direkt im Header und als Favicon der Web-Oberfläche eingebunden.
+
 ## 1.0.5
 
 - **Zeitraum & Ansicht dauerhaft speichern**: Der gewählte Zeitraum (`Gesamter Zeitraum`, `30 Tage`, `90 Tage`, `Dieses Jahr`, `12 Monate` oder benutzerdefiniertes Start-/Enddatum) sowie die Verlaufsansicht (`Wöchentlich`/`Monatlich`/`Jährlich` und `Gesamt`/`Kategorien`) werden jetzt dauerhaft im Backend (SQLite) und im Browser gespeichert und bleiben beim Neuaufruf – auch geräteübergreifend zwischen PC und Home Assistant App – erhalten.
