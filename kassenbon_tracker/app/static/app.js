@@ -1,6 +1,7 @@
 /* Kassenbon Tracker Frontend — Home Assistant Ingress compatible (relative paths only) */
 
 const state = {
+  datePreset: "all", // all | 30d | 90d | ytd | 12m | custom
   granularity: "monthly", // weekly | monthly | yearly
   chartMode: "total", // total | stacked
   startDate: "",
@@ -950,9 +951,109 @@ async function loadDemo() {
   }
 }
 
-function applyDatePreset(preset) {
+const UI_PREFS_STORAGE_KEY = "kt_ui_prefs";
+
+function saveUiPreferences() {
+  const payload = {
+    date_preset: state.datePreset || "all",
+    start_date: state.datePreset === "custom" ? state.startDate || "" : "",
+    end_date: state.datePreset === "custom" ? state.endDate || "" : "",
+    granularity: state.granularity || "monthly",
+    chart_mode: state.chartMode || "total",
+  };
+  try {
+    localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify(payload));
+  } catch {}
+  apiFetch("api/preferences", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+function computePresetDates(preset) {
   const today = new Date();
   const iso = (d) => d.toISOString().slice(0, 10);
+  if (preset === "30d") {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 30);
+    return { startDate: iso(d), endDate: "" };
+  }
+  if (preset === "90d") {
+    const d = new Date(today);
+    d.setDate(d.getDate() - 90);
+    return { startDate: iso(d), endDate: "" };
+  }
+  if (preset === "ytd") {
+    return { startDate: `${today.getFullYear()}-01-01`, endDate: "" };
+  }
+  if (preset === "12m") {
+    const d = new Date(today);
+    d.setFullYear(d.getFullYear() - 1);
+    return { startDate: iso(d), endDate: "" };
+  }
+  return { startDate: "", endDate: "" };
+}
+
+function applyUiPreferencesToDom(prefs) {
+  if (!prefs || typeof prefs !== "object") return;
+  const validPresets = new Set(["all", "30d", "90d", "ytd", "12m", "custom"]);
+  const preset = validPresets.has(prefs.date_preset) ? prefs.date_preset : "all";
+  state.datePreset = preset;
+
+  const presetEl = document.getElementById("filterPreset");
+  const startEl = document.getElementById("filterStartDate");
+  const endEl = document.getElementById("filterEndDate");
+  presetEl.value = preset;
+
+  const isCustom = preset === "custom";
+  startEl.classList.toggle("hidden", !isCustom);
+  endEl.classList.toggle("hidden", !isCustom);
+
+  if (isCustom) {
+    state.startDate = prefs.start_date || "";
+    state.endDate = prefs.end_date || "";
+    startEl.value = state.startDate;
+    endEl.value = state.endDate;
+  } else {
+    const dates = computePresetDates(preset);
+    state.startDate = dates.startDate;
+    state.endDate = dates.endDate;
+    startEl.value = "";
+    endEl.value = "";
+  }
+
+  if (["weekly", "monthly", "yearly"].includes(prefs.granularity)) {
+    state.granularity = prefs.granularity;
+    document.querySelectorAll("#granularityControl button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.granularity === state.granularity);
+    });
+  }
+
+  if (["total", "stacked"].includes(prefs.chart_mode)) {
+    state.chartMode = prefs.chart_mode;
+    document.querySelectorAll("#chartModeControl button").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === state.chartMode);
+    });
+  }
+}
+
+async function loadUiPreferences() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(UI_PREFS_STORAGE_KEY) || "null");
+    if (cached) applyUiPreferencesToDom(cached);
+  } catch {}
+  try {
+    const serverPrefs = await apiFetch("api/preferences");
+    applyUiPreferencesToDom(serverPrefs);
+    try {
+      localStorage.setItem(UI_PREFS_STORAGE_KEY, JSON.stringify(serverPrefs));
+    } catch {}
+  } catch {}
+}
+
+function applyDatePreset(preset) {
+  state.datePreset = preset;
   const startEl = document.getElementById("filterStartDate");
   const endEl = document.getElementById("filterEndDate");
 
@@ -960,26 +1061,20 @@ function applyDatePreset(preset) {
   startEl.classList.toggle("hidden", !isCustom);
   endEl.classList.toggle("hidden", !isCustom);
 
-  if (isCustom) return;
-
-  state.endDate = "";
-  if (preset === "all") {
-    state.startDate = "";
-  } else if (preset === "30d") {
-    const d = new Date(today);
-    d.setDate(d.getDate() - 30);
-    state.startDate = iso(d);
-  } else if (preset === "90d") {
-    const d = new Date(today);
-    d.setDate(d.getDate() - 90);
-    state.startDate = iso(d);
-  } else if (preset === "ytd") {
-    state.startDate = `${today.getFullYear()}-01-01`;
-  } else if (preset === "12m") {
-    const d = new Date(today);
-    d.setFullYear(d.getFullYear() - 1);
-    state.startDate = iso(d);
+  if (isCustom) {
+    state.startDate = startEl.value || "";
+    state.endDate = endEl.value || "";
+    saveUiPreferences();
+    refreshAll();
+    return;
   }
+
+  const dates = computePresetDates(preset);
+  state.startDate = dates.startDate;
+  state.endDate = dates.endDate;
+  startEl.value = "";
+  endEl.value = "";
+  saveUiPreferences();
   refreshAll();
 }
 
@@ -1008,11 +1103,15 @@ function initEvents() {
   // Filters
   document.getElementById("filterPreset").addEventListener("change", (e) => applyDatePreset(e.target.value));
   document.getElementById("filterStartDate").addEventListener("change", (e) => {
+    state.datePreset = "custom";
     state.startDate = e.target.value;
+    saveUiPreferences();
     refreshAll();
   });
   document.getElementById("filterEndDate").addEventListener("change", (e) => {
+    state.datePreset = "custom";
     state.endDate = e.target.value;
+    saveUiPreferences();
     refreshAll();
   });
   document.getElementById("filterMerchant").addEventListener("change", (e) => {
@@ -1024,13 +1123,17 @@ function initEvents() {
     refreshAll();
   });
   document.getElementById("btnResetFilters").addEventListener("click", () => {
+    state.datePreset = "all";
     state.startDate = "";
     state.endDate = "";
     state.merchant = "";
     state.category = "";
     document.getElementById("filterPreset").value = "all";
+    document.getElementById("filterStartDate").value = "";
+    document.getElementById("filterEndDate").value = "";
     document.getElementById("filterStartDate").classList.add("hidden");
     document.getElementById("filterEndDate").classList.add("hidden");
+    saveUiPreferences();
     refreshAll();
   });
 
@@ -1040,6 +1143,7 @@ function initEvents() {
       document.querySelectorAll("#granularityControl button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.granularity = btn.dataset.granularity;
+      saveUiPreferences();
       refreshAll();
     });
   });
@@ -1049,6 +1153,7 @@ function initEvents() {
       document.querySelectorAll("#chartModeControl button").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.chartMode = btn.dataset.mode;
+      saveUiPreferences();
       if (state.analytics) renderTimelineChart(state.analytics);
     });
   });
@@ -1211,7 +1316,8 @@ function initEvents() {
   });
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   initEvents();
+  await loadUiPreferences();
   refreshAll();
 });

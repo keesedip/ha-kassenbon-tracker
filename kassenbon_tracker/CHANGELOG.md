@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.5
+
+- **Zeitraum & Ansicht dauerhaft speichern**: Der gewählte Zeitraum (`Gesamter Zeitraum`, `30 Tage`, `90 Tage`, `Dieses Jahr`, `12 Monate` oder benutzerdefiniertes Start-/Enddatum) sowie die Verlaufsansicht (`Wöchentlich`/`Monatlich`/`Jährlich` und `Gesamt`/`Kategorien`) werden jetzt dauerhaft im Backend (SQLite) und im Browser gespeichert und bleiben beim Neuaufruf – auch geräteübergreifend zwischen PC und Home Assistant App – erhalten.
+
 ## 1.0.4
 
 - **Fix für Home Assistant Sensoren (`sensor.kassenbon_*`)**:

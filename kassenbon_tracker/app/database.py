@@ -82,6 +82,12 @@ CREATE TABLE IF NOT EXISTS sync_logs (
     error_count INTEGER NOT NULL DEFAULT 0,
     message TEXT DEFAULT ''
 );
+
+CREATE TABLE IF NOT EXISTS ui_preferences (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 """
 
 
@@ -519,3 +525,24 @@ class Database:
                 "SELECT * FROM sync_logs ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
             return [dict(r) for r in rows]
+
+    # --- UI Preferences ---
+
+    def get_ui_preferences(self) -> dict[str, str]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT key, value FROM ui_preferences").fetchall()
+            return {str(r["key"]): str(r["value"]) for r in rows}
+
+    def save_ui_preferences(self, prefs: dict[str, str]) -> dict[str, str]:
+        now = _utcnow()
+        with self.connect() as conn:
+            for key, value in prefs.items():
+                conn.execute(
+                    """
+                    INSERT INTO ui_preferences (key, value, updated_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+                    """,
+                    (str(key), str(value), now),
+                )
+        return self.get_ui_preferences()

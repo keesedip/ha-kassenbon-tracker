@@ -160,6 +160,14 @@ class RuleCreatePayload(BaseModel):
     apply_to_existing: bool = True
 
 
+class UiPreferencesPayload(BaseModel):
+    date_preset: str = Field(default="all", pattern="^(all|30d|90d|ytd|12m|custom)$")
+    start_date: str = Field(default="", max_length=20)
+    end_date: str = Field(default="", max_length=20)
+    granularity: str = Field(default="monthly", pattern="^(weekly|monthly|yearly)$")
+    chart_mode: str = Field(default="total", pattern="^(total|stacked)$")
+
+
 # --- UI Entrypoint ---
 
 
@@ -175,6 +183,32 @@ async def index() -> HTMLResponse:
 @app.get("/api/health")
 def health() -> dict[str, Any]:
     return {"status": "ok", "version": __version__}
+
+
+@app.get("/api/preferences")
+def get_preferences() -> dict[str, Any]:
+    defaults = {
+        "date_preset": "all",
+        "start_date": "",
+        "end_date": "",
+        "granularity": "monthly",
+        "chart_mode": "total",
+    }
+    stored = db.get_ui_preferences()
+    return {**defaults, **{k: v for k, v in stored.items() if k in defaults}}
+
+
+@app.put("/api/preferences")
+def update_preferences(payload: UiPreferencesPayload) -> dict[str, Any]:
+    return db.save_ui_preferences(
+        {
+            "date_preset": payload.date_preset,
+            "start_date": payload.start_date,
+            "end_date": payload.end_date,
+            "granularity": payload.granularity,
+            "chart_mode": payload.chart_mode,
+        }
+    )
 
 
 @app.get("/api/status")

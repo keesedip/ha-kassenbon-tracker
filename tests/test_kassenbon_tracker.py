@@ -332,3 +332,22 @@ def test_full_api_workflow_upload_analytics_rules_sensors(tmp_path: Path, monkey
         assert csv_resp.status_code == 200
         assert "Spezialkaffee" in csv_resp.text
         assert "EDEKA" in csv_resp.text
+
+        # 8. Persistent UI preferences (timeframe & chart settings)
+        prefs_default = client.get("/api/preferences").json()
+        assert prefs_default["date_preset"] == "all"
+        saved_prefs = client.put(
+            "/api/preferences",
+            json={
+                "date_preset": "90d",
+                "start_date": "",
+                "end_date": "",
+                "granularity": "weekly",
+                "chart_mode": "stacked",
+            },
+        ).json()
+        assert saved_prefs["date_preset"] == "90d"
+        reloaded_prefs = client.get("/api/preferences").json()
+        assert reloaded_prefs["date_preset"] == "90d"
+        assert reloaded_prefs["granularity"] == "weekly"
+        assert reloaded_prefs["chart_mode"] == "stacked"
